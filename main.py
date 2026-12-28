@@ -1,9 +1,9 @@
 from graph import app
 
 goals = [
-    'Find information about the CloudDesk refund policy.',
-    'Calculate the annual subscription cost for 10 users.',
-    'Describe the CloudDesk pricing model.'
+    'How much does the Professional plan cost?',
+    'Calculate 29 * 10',
+    'Read the entire pricing.txt file'
     ]
 
 for goal in goals:

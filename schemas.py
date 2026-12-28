@@ -6,7 +6,37 @@ class AgentState(BaseModel):
     messages: list[str] = []
     current_step: int = 0
     max_steps: int = 5
-    final_answer: str = None
+    final_answer: str | None = None
+    tool_calls: list[dict] = []
+    observations: list[dict] = []
 
+
+class CalculatorInput(BaseModel):
+    a: float
+    b: float
+    operation: str
+
+
+class TextSearchInput(BaseModel):
+    keyword: str
+
+
+class ReadLocalFileInput(BaseModel):
+    filename: str
+
+
+class CalculatorOutput(BaseModel):
+    result: float | None
+    error: str | None = None
+
+
+class TextSearchOutput(BaseModel):
+    matches: list[str] | None
+    error: str | None = None
+
+
+class ReadLocalFileOutput(BaseModel):
+    contents: str | None
+    error: str | None = None
 
 
