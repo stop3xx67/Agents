@@ -9,6 +9,16 @@ class AgentState(BaseModel):
     final_answer: str | None = None
     tool_calls: list[dict] = []
     observations: list[dict] = []
+    plan: list[str] = []
+    is_finished: bool = False
+
+
+class PlanOutput(BaseModel):
+    plan: list[str]
+
+
+class ObservationOutput(BaseModel):
+    is_finished: bool = False
 
 
 class CalculatorInput(BaseModel):
