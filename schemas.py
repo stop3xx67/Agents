@@ -57,3 +57,5 @@ class ReadLocalFileOutput(BaseModel):
     error: str | None = None
 
 
+class IntentOutput(BaseModel):
+    should_exit: bool = False

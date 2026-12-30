@@ -3,7 +3,8 @@ from llm_client import create_llm_client
 from prompts import (
     PLANNING_PROMPT,
     PLAN_GENERATION_PROMPT,
-    OBSERVATION_PROMPT
+    OBSERVATION_PROMPT,
+    FINAL_ANSWER_PROMPT
 )
 
 from tools import text_search, calculator, read_local_file
@@ -200,8 +201,31 @@ def observation(state: AgentState):
 
 
 def should_continue(state: AgentState):
-    next_node = 'END' if state.stop_reason is not None else 'planning'
+    next_node = 'finalize' if state.stop_reason is not None else 'planning'
 
     logger.info("[ROUTING]: %s", next_node)
 
     return next_node
+
+
+def finalize(state: AgentState):
+    logger.info("[NODE]: finalize")
+
+    client = create_llm_client(use_tools=False)
+
+    prompt = FINAL_ANSWER_PROMPT.format(
+        goal=state.goal,
+        notes=state.notes,
+        is_finished=state.is_finished,
+        stop_reason=state.stop_reason
+    )
+
+    response = client.invoke(input=prompt)
+
+    final_answer = response.text
+
+    logger.info("[FINAL ANSWER]: %s", final_answer)
+
+    return {
+        'final_answer': final_answer
+    }

@@ -95,3 +95,52 @@ Return:
 - notes: Updated working memory as a list of strings.
 - is_finished: A boolean indicating whether the goal is completed.
 """
+
+
+FINAL_ANSWER_PROMPT = """
+You are a CloudDesk assistant responsible for generating
+the final answer to the user's request.
+
+User goal:
+{goal}
+
+Working memory:
+{notes}
+
+Task completed:
+{is_finished}
+
+Stop reason:
+{stop_reason}
+
+Rules:
+- Answer the user's original question directly.
+- Use only facts and results from working memory.
+- Do not invent information or calculation results.
+- If the task is incomplete, explain what was accomplished
+  and why execution stopped.
+- Provide a clear, concise and human-readable answer.
+"""
+
+
+INTENT_PROMPT = """
+You are a user intent classifier for the CloudDesk agent.
+
+User message:
+{message}
+
+Determine whether the user wants to continue interacting
+with the agent or terminate the conversation.
+
+Rules:
+- Classify based on the semantic meaning of the message,
+  not just specific keywords.
+- Return should_exit=True if the user clearly expresses
+  an intention to end the conversation or stop the agent.
+- Return should_exit=False if the user asks a question,
+  requests an action, or wants to continue interacting.
+- Do not terminate the conversation if the intent is ambiguous.
+
+Return:
+- should_exit: boolean
+"""
