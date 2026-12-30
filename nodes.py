@@ -31,6 +31,8 @@ def planning(state: AgentState):
     print(f"[CURRENT_STEP]: {state.current_step}")
     print(f"[NEXT_ACTION]: {next_action}")
 
+    print(f'[NO_PROGRESS_COUNT] {state.no_progress_count}')
+
     return {
         'tool_calls': next_action,
         'current_step': state.current_step + 1 
@@ -48,6 +50,8 @@ def find_previous_result(state: AgentState, tool_name: str, tool_args: dict):
 def acting(state: AgentState):
     tools = state.tool_calls
 
+    has_progress = False
+
     tool_results = list()
     observations = list()
 
@@ -55,13 +59,21 @@ def acting(state: AgentState):
         tool_name = tool['name']
         tool_args = tool['args']
 
-        selected_tool = TOOLS[tool_name]
+        try:
+            selected_tool = TOOLS[tool_name]
 
-        if (result := find_previous_result(state, tool_name, tool_args)) is not None:
-            print(f"[CACHE HIT]: {tool_name}")
-        else:
-            result = selected_tool.invoke(tool_args)
-            print(f"[CACHE MISS]: {tool_name}")
+            if (result := find_previous_result(state, tool_name, tool_args)) is not None:
+                print(f"[CACHE HIT]: {tool_name}")
+            else:
+                result = selected_tool.invoke(tool_args)
+                print(f"[CACHE MISS]: {tool_name}")
+
+                if result['error'] is None:
+                    has_progress = True
+
+        except Exception as e:
+            result = {'error': str(e)}
+            print(f"[ERROR]: {e}")
 
         print(f"[TOOL]: {tool_name}")
         print(f"[ARGS]: {tool_args}")
@@ -79,7 +91,14 @@ def acting(state: AgentState):
             'tool_args': tool_args
             })
 
+    if has_progress:
+        state.no_progress_count = 0
+    else:
+        state.no_progress_count += 1
+
+
     return {
+        'no_progress_count': state.no_progress_count,
         'tool_results': state.tool_results + tool_results,
         'observations': observations
         }
@@ -118,14 +137,26 @@ def observation(state: AgentState):
 
     response = client.invoke(input=prompt)
 
+    if response.is_finished:
+        stop_reason = 'goal_completed'
+    elif state.current_step >= state.max_steps:
+        stop_reason = 'max_steps_reached'
+    elif state.no_progress_count >= state.max_no_progress:
+        stop_reason = 'no_progress'
+    else:
+        stop_reason = None
+
+    print(f"[STOP_REASON]: {stop_reason}")
+
     print(f"[NOTES]: {response.notes}")
     print(f"[FINISHED]: {response.is_finished}")
 
     return {
+        'stop_reason': stop_reason,
         'notes': response.notes,
         'is_finished': response.is_finished
         }
 
 
 def should_continue(state: AgentState):
-    return 'END' if state.is_finished or state.current_step >= state.max_steps else 'planning'
+    return 'END' if state.stop_reason is not None else 'planning'

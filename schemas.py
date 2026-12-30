@@ -14,6 +14,9 @@ class AgentState(BaseModel):
     tool_results: list[dict] = []
     notes: list[str] = []
     done_criteria: list[str] = []
+    stop_reason: str | None = None
+    no_progress_count: int = 0
+    max_no_progress: int = 2
 
 
 class PlanOutput(BaseModel):

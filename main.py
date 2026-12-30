@@ -1,7 +1,7 @@
 from graph import app
 
 goals = [
-    'Calculate the annual cost of the Professional plan for 10 users, including the annual billing discount.'
+    'Read the nonexistent.txt file repeatedly until it is found. Do not use other tools.'
     ]
 
 for goal in goals:
