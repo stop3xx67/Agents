@@ -1,7 +1,7 @@
 from graph import app
 
 goals = [
-    'Calculate the monthly cost of the Professional plan for 10 users.'
+    'Calculate the annual cost of the Professional plan for 10 users, including the annual billing discount.'
     ]
 
 for goal in goals:

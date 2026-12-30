@@ -11,14 +11,18 @@ class AgentState(BaseModel):
     observations: list[dict] = []
     plan: list[str] = []
     is_finished: bool = False
+    tool_results: list[dict] = []
+    notes: list[str] = []
+    done_criteria: list[str] = []
 
 
 class PlanOutput(BaseModel):
     plan: list[str]
-
+    done_criteria: list[str]
 
 class ObservationOutput(BaseModel):
     is_finished: bool = False
+    notes: list[str] = []
 
 
 class CalculatorInput(BaseModel):

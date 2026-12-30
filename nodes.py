@@ -22,7 +22,7 @@ def planning(state: AgentState):
     prompt = PLANNING_PROMPT.format(
         goal=user_goal,
         plan=state.plan,
-        observations=state.observations
+        notes=state.notes
     )
 
     response = client.invoke(input=prompt)
@@ -37,8 +37,18 @@ def planning(state: AgentState):
         }
 
 
+def find_previous_result(state: AgentState, tool_name: str, tool_args: dict):
+    for tool in state.tool_results:
+        if tool['tool_name'] == tool_name and tool['tool_args'] == tool_args and tool['tool_result']['error'] is None:
+            return tool['tool_result']
+        
+    return None
+
+
 def acting(state: AgentState):
     tools = state.tool_calls
+
+    tool_results = list()
     observations = list()
 
     for tool in tools:
@@ -46,16 +56,32 @@ def acting(state: AgentState):
         tool_args = tool['args']
 
         selected_tool = TOOLS[tool_name]
-        result = selected_tool.invoke(tool_args)
+
+        if (result := find_previous_result(state, tool_name, tool_args)) is not None:
+            print(f"[CACHE HIT]: {tool_name}")
+        else:
+            result = selected_tool.invoke(tool_args)
+            print(f"[CACHE MISS]: {tool_name}")
 
         print(f"[TOOL]: {tool_name}")
         print(f"[ARGS]: {tool_args}")
         print(f"[RESULT]: {result}")
 
-        observations.append(result)
+        tool_results.append({
+            'tool_result': result,
+            'tool_name': tool_name,
+            'tool_args': tool_args
+            })
+
+        observations.append({
+            'tool_result': result,
+            'tool_name': tool_name,
+            'tool_args': tool_args
+            })
 
     return {
-        'observations': state.observations + observations
+        'tool_results': state.tool_results + tool_results,
+        'observations': observations
         }
 
 
@@ -64,13 +90,16 @@ def generate(state: AgentState):
     client = create_llm_client(use_tools=False)
     client = client.with_structured_output(PlanOutput)
 
-    response = client.invoke(input=PLAN_GENERATION_PROMPT.format(goal=user_goal))
+    prompt = PLAN_GENERATION_PROMPT.format(goal=user_goal)
+
+    response = client.invoke(input=prompt)
     plan = response.plan
 
     print(f"[PLAN]: {plan}")
 
     return {
-        'plan': plan
+        'plan': plan,
+        'done_criteria': response.done_criteria
         }
 
 
@@ -79,11 +108,21 @@ def observation(state: AgentState):
     client = create_llm_client(use_tools=False)
     client = client.with_structured_output(ObservationOutput)
 
-    response = client.invoke(input=OBSERVATION_PROMPT.format(goal=user_goal, plan=state.plan, observations=state.observations))
+    prompt = OBSERVATION_PROMPT.format(
+        goal=user_goal,
+        plan=state.plan,
+        observations=state.observations,
+        notes=state.notes,
+        done_criteria=state.done_criteria
+        )
 
+    response = client.invoke(input=prompt)
+
+    print(f"[NOTES]: {response.notes}")
     print(f"[FINISHED]: {response.is_finished}")
 
     return {
+        'notes': response.notes,
         'is_finished': response.is_finished
         }
 

@@ -1,8 +1,5 @@
 PLANNING_PROMPT = """
-You are the planning module of a CloudDesk AI agent.
-
-Your task is to select the next action required
-to achieve the user's goal.
+You are an action selection agent for CloudDesk.
 
 User goal:
 {goal}
@@ -10,55 +7,56 @@ User goal:
 Execution plan:
 {plan}
 
-Previous observations:
-{observations}
+Working memory:
+{notes}
 
 Rules:
-- Analyze the goal, execution plan, and previous observations.
-- Identify the next unfinished step.
-- Use information obtained from previous tool calls.
-- Do not repeat successfully completed actions.
-- Select the appropriate tool for the next unfinished step.
-- Generate valid tool arguments using available information.
-- Use the calculator when a calculation is required.
-- Do not invent missing information.
-- Do not generate the final answer.
-- Use tool calling to request the next action.
+- Analyze the goal, plan, and working memory.
+- Identify which steps have already been completed.
+- Select the next necessary tool call.
+- Execute only one logical step at a time.
+- Reuse facts and calculation results stored in working memory.
+- Do not repeat completed actions without a valid reason.
+- Treat information from the local knowledge base as trusted.
+- Do not request additional verification of established facts.
+- Use the calculator for arithmetic operations.
+- Do not invent tool arguments, filenames, or results.
+- If a tool failed, do not repeat the same failed call
+  unless something relevant has changed.
+
+Select the appropriate tool and provide its arguments.
 """
 
 
 PLAN_GENERATION_PROMPT = """
-You are the planning module of an AI agent.
-
-Your task is to create a short, sequential plan
-for achieving the user's goal.
-
-Available tools:
-- text_search: searches for information by keyword.
-- calculator: performs arithmetic operations.
-- read_local_file: reads the contents of a local file.
-
-Rules:
-- Break the goal into clear and actionable steps.
-- Arrange steps in logical execution order.
-- Consider dependencies between steps.
-- Use only available tools when external actions are required.
-- Do not execute tools.
-- Do not invent missing information.
-- Do not generate the final answer.
-- Avoid unnecessary steps.
-- Return the plan as a list of strings in the plan field.
+You are a planning agent for CloudDesk.
 
 User goal:
 {goal}
+
+Available tools:
+- text_search: Search for information in the CloudDesk knowledge base.
+- read_local_file: Read a file from the local knowledge base.
+- calculator: Perform arithmetic calculations.
+
+Rules:
+- Treat the local CloudDesk knowledge base as the trusted source
+  for this task.
+- Do not require external verification of information found there.
+- Create a short and actionable plan.
+- Divide complex tasks into sequential steps.
+- Do not invent prices, facts, or calculation results.
+- Use only the available tools when tools are needed.
+
+Return:
+- plan: A list of short execution steps.
+- done_criteria: A list of measurable conditions that must be
+  satisfied to complete the goal.
 """
 
 
 OBSERVATION_PROMPT = """
-You are the result evaluation module of an AI agent.
-
-Your task is to determine whether the user's goal
-has been successfully achieved.
+You are a state evaluation and working memory agent.
 
 User goal:
 {goal}
@@ -66,27 +64,34 @@ User goal:
 Execution plan:
 {plan}
 
-Observations:
+Completion criteria:
+{done_criteria}
+
+Previous working memory:
+{notes}
+
+Latest tool observations:
 {observations}
 
 Rules:
-- Analyze the results of previous actions.
-- Determine whether the observations are sufficient
-  to achieve the user's goal.
-- Check whether any necessary steps remain unfinished.
-- Do not treat failed tool calls as successful actions.
-- Do not invent missing information.
-- Do not call tools or execute actions.
-- Mark the goal as achieved only when all necessary
-  execution steps have been successfully completed.
-- Having enough information to perform a calculation
-  does not mean the calculation has been performed.
-- If a calculation is required, verify that its result
-  is present in the tool observations.
-- Do not perform missing calculations yourself.
-- Return False if any necessary action remains unfinished.
+- Analyze the latest tool observations.
+- Preserve useful facts from previous working memory.
+- Add new relevant facts and calculation results.
+- Remove duplicates and irrelevant information.
+- Treat successful results from the local CloudDesk knowledge
+  base as trusted information for this task.
+- Preserve exact numbers, units, and calculation context.
+- Explain what each calculation result represents using
+  the tool arguments and established facts.
+- Preserve relevant tool failures to avoid repeating them.
+- Do not invent information or perform new calculations.
+- Keep working memory concise, with at most 10 notes.
+- Mark the task as finished only when all completion criteria
+  are satisfied by the available results.
+- If the goal requires calculation, the required final numeric
+  result must be present.
 
 Return:
-- is_finished = True if the goal has been achieved.
-- is_finished = False if further actions are required.
+- notes: Updated working memory as a list of strings.
+- is_finished: A boolean indicating whether the goal is completed.
 """
